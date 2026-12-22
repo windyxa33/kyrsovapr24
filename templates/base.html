@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Веб-сервіс онлайн-оренди автомобілів AutoRent.ua. Курсовий проєкт з ОК20.">
+  <title>{% block title %}AutoRent — Онлайн-оренда автомобілів{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container navbar">
+      <a href="{{ url_for('index') }}" class="nav-brand">
+        <div class="brand-icon"><i class="fa-solid fa-car-side"></i></div>
+        <span>AutoRent<span style="color: #6b7280;">.ua</span></span>
+      </a>
+
+      <nav>
+        <ul class="nav-menu" id="navMenu">
+          <li><a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}">Головна</a></li>
+          <li><a href="{{ url_for('catalog') }}" class="nav-link {% if request.endpoint in ['catalog', 'car_detail'] %}active{% endif %}">Автопарк</a></li>
+          <li><a href="{{ url_for('book_car') }}" class="nav-link {% if request.endpoint == 'book_car' %}active{% endif %}">Бронювання</a></li>
+          <li><a href="{{ url_for('reviews') }}" class="nav-link {% if request.endpoint == 'reviews' %}active{% endif %}">Відгуки</a></li>
+
+          {% if current_user and current_user.role in ('admin', 'manager') %}
+            <li><a href="{{ url_for('bookings_list') }}" class="nav-link {% if request.endpoint in ['bookings_list', 'booking_new'] %}active{% endif %}">
+              <span>Заявки</span>
+              {% if (pending_bookings_count + active_bookings_count) > 0 %}
+                <span class="badge badge-active" style="padding: 2px 7px; font-size: 0.75rem;">{{ pending_bookings_count + active_bookings_count }}</span>
+              {% endif %}
+            </a></li>
+            <li><a href="{{ url_for('fleet_manage') }}" class="nav-link {% if request.endpoint in ['fleet_manage', 'car_add', 'car_edit'] %}active{% endif %}">Склад авто</a></li>
+            <li><a href="{{ url_for('clients_list') }}" class="nav-link {% if request.endpoint in ['clients_list', 'client_add', 'client_edit'] %}active{% endif %}">Клієнти</a></li>
+          {% endif %}
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        {% if current_user %}
+          {% if current_user.role in ('admin', 'manager') %}
+            <a href="{{ url_for('booking_new') }}" class="btn btn-accent btn-sm">
+              <i class="fa-solid fa-plus"></i> Видати авто
+            </a>
+          {% endif %}
+          <div class="user-profile-badge d-none-mobile">
+            <span style="font-weight: 700; color: var(--secondary);">{{ current_user.full_name }}</span>
+            <span style="color: var(--text-muted); font-size: 0.75rem;">{{ current_user.role | capitalize }}</span>
+          </div>
+          <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm" title="Вийти із системи">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </a>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="nc-btn">
+            <i class="fa-solid fa-right-to-bracket"></i> Вхід
+          </a>
+        {% endif %}
+
+        <button class="burger-btn" id="burgerBtn" aria-label="Відкрити меню">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Flash messages -->
+  <div class="container flash-container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              {% if category == 'success' %}<i class="fa-solid fa-circle-check"></i>
+              {% elif category == 'danger' %}<i class="fa-solid fa-circle-exclamation"></i>
+              {% elif category == 'warning' %}<i class="fa-solid fa-triangle-exclamation"></i>
+              {% else %}<i class="fa-solid fa-circle-info"></i>{% endif %}
+              <span>{{ message }}</span>
+            </div>
+            <button class="alert-close" aria-label="Закрити">&times;</button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+
+  <main class="site-main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <div class="footer-brand">
+            <i class="fa-solid fa-car-side"></i> AutoRent<span style="color: var(--accent);">.ua</span>
+          </div>
+          <p style="color: #94a3b8; font-size: 0.9rem; line-height: 1.6;">
+            Сучасний веб-сервіс онлайн-оренди автомобілів у місті Дніпро. Прозорі тарифи, застраховані авто та миттєве бронювання без прихованих платежів.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Навігація</h4>
+          <ul class="footer-links">
+            <li><a href="{{ url_for('index') }}">Головна сторінка</a></li>
+            <li><a href="{{ url_for('catalog') }}">Каталог авто</a></li>
+            <li><a href="{{ url_for('book_car') }}">Онлайн-бронювання</a></li>
+            <li><a href="{{ url_for('reviews') }}">Відгуки клієнтів</a></li>
+            <li><a href="{{ url_for('login') }}">Вхід</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Класи авто</h4>
+          <ul class="footer-links">
+            {% for cls in all_classes %}
+              <li><a href="{{ url_for('catalog', category=cls.slug) }}">{{ cls.name }}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Контакти та проєкт</h4>
+          <ul class="footer-links">
+            <li><i class="fa-solid fa-location-dot" style="margin-right: 6px;"></i> м. Дніпро, просп. Яворницького, 60</li>
+            <li><i class="fa-solid fa-phone" style="margin-right: 6px;"></i> +38 (067) 500-20-26</li>
+            <li><i class="fa-solid fa-envelope" style="margin-right: 6px;"></i> info@autorent.dp.ua</li>
+            <li style="margin-top: 14px;">
+              <a href="https://github.com/windyxa33/kyrsovapr24" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" style="background: #334155; color: #fff; border: none;">
+                <i class="fa-brands fa-github"></i> GitHub Репозиторій
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div>
+          &copy; {{ current_year }} AutoRent. Курсовий проєкт з ОК20 «WEB-технології та WEB-дизайн».
+        </div>
+        <div>
+          Спеціальність 122 «Комп'ютерні науки» &bull; Ліненко Артем &bull; ДПФК
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Return modal -->
+  <div class="modal-overlay" id="returnModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fa-solid fa-car-rear" style="color: var(--primary);"></i> Прийом автомобіля</h3>
+        <button class="modal-close" data-modal-close>&times;</button>
+      </div>
+      <form id="returnForm" method="POST">
+        <div class="modal-body">
+          <p>Ви підтверджуєте повернення автомобіля за договором <strong id="returnBookingText" style="color: var(--secondary);">—</strong>?</p>
+          <p style="font-size: 0.9rem; color: var(--text-muted);">Клієнт: <span id="returnClientText" style="font-weight: 600;">—</span></p>
+
+          <div class="form-group" style="margin-top: 16px;">
+            <label for="return_notes">Примітки щодо стану авто при поверненні:</label>
+            <textarea name="return_notes" id="return_notes" class="form-control" rows="2" placeholder="Наприклад: авто повернено чистим, рівень пального повний, заставу повернуто."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-modal-close>Скасувати</button>
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Підтвердити прийом</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Cancel booking modal -->
+  <div class="modal-overlay" id="cancelBookingModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title" style="color: var(--danger);"><i class="fa-solid fa-ban"></i> Скасування бронювання</h3>
+        <button class="modal-close" data-modal-close>&times;</button>
+      </div>
+      <form id="cancelBookingForm" method="POST">
+        <div class="modal-body">
+          <p>Ви впевнені, що бажаєте скасувати заявку <strong id="cancelBookingText">—</strong>?</p>
+          <p style="font-size: 0.9rem; color: var(--text-muted);">Автомобіль: <span id="cancelCarText" style="font-weight: 600;">—</span></p>
+          <div class="form-group" style="margin-top: 14px;">
+            <label for="cancel_reason">Причина скасування:</label>
+            <input type="text" name="cancel_reason" id="cancel_reason" class="form-control" placeholder="Наприклад: клієнт змінив плани">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-modal-close>Назад</button>
+          <button type="submit" class="btn btn-danger"><i class="fa-solid fa-xmark"></i> Скасувати заявку</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete car modal -->
+  <div class="modal-overlay" id="deleteCarModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title" style="color: var(--danger);"><i class="fa-solid fa-trash-can"></i> Видалення / виведення авто</h3>
+        <button class="modal-close" data-modal-close>&times;</button>
+      </div>
+      <form id="deleteCarForm" method="POST">
+        <div class="modal-body">
+          <p>Підтвердьте видалення або виведення з експлуатації автомобіля:</p>
+          <div style="background: #fef2f2; padding: 12px 16px; border-radius: 8px; margin-bottom: 12px; border: 1px solid #fecaca;">
+            <strong id="deleteCarName" style="color: #991b1b; display: block;">—</strong>
+            <span style="font-size: 0.85rem; color: #b91c1c;">Держномер: <span id="deleteCarPlate">—</span></span>
+          </div>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0;">
+            Якщо за авто вже були оформлені договори, воно отримає статус «Списано» для збереження історії обліку.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-modal-close>Скасувати</button>
+          <button type="submit" class="btn btn-danger"><i class="fa-solid fa-trash-can"></i> Підтвердити</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

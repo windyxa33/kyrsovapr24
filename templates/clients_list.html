@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Клієнтська база — AutoRent{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 32px; padding-bottom: 60px;">
+
+  <div class="page-header">
+    <div>
+      <h1 style="font-size: 2.1rem; margin-bottom: 4px;">Клієнтська база водіїв</h1>
+      <p style="margin-bottom: 0;">Реєстрація та облік клієнтів, що користуються сервісом автопрокату</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <a href="{{ url_for('client_add') }}" class="btn btn-accent">
+        <i class="fa-solid fa-user-plus"></i> Зареєструвати клієнта
+      </a>
+    </div>
+  </div>
+
+  <!-- Search -->
+  <div class="filter-bar">
+    <form method="GET" action="{{ url_for('clients_list') }}" class="filter-form">
+      <div style="flex: 1;">
+        <input type="text" name="q" value="{{ search }}" class="form-control" placeholder="Пошук за ПІБ, телефоном чи посвідченням водія...">
+      </div>
+      <button type="submit" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass"></i> Знайти</button>
+      <a href="{{ url_for('clients_list') }}" class="btn btn-secondary" title="Скинути"><i class="fa-solid fa-rotate-left"></i></a>
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>ПІБ водія</th>
+          <th>Телефон / Email</th>
+          <th>Посвідчення водія</th>
+          <th>Адреса</th>
+          <th>Замовлень</th>
+          <th style="text-align: right;">Дії</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if clients %}
+          {% for c in clients %}
+            <tr>
+              <td>#{{ c.id }}</td>
+              <td><strong>{{ c.full_name }}</strong></td>
+              <td>
+                <i class="fa-solid fa-phone" style="color: var(--primary);"></i> {{ c.phone }}<br>
+                <span style="font-size: 0.8rem; color: var(--text-muted);">{{ c.email or '—' }}</span>
+              </td>
+              <td><code>{{ c.driver_license }}</code></td>
+              <td><span style="font-size: 0.85rem;">{{ c.address or '—' }}</span></td>
+              <td>
+                <span class="badge" style="background: #f1f5f9; color: var(--secondary);">{{ c.total_bookings }}</span>
+              </td>
+              <td style="text-align: right;">
+                <a href="{{ url_for('client_edit', client_id=c.id) }}" class="btn btn-secondary btn-sm" title="Редагувати">
+                  <i class="fa-solid fa-pen-to-square"></i> Редагувати
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="7" style="text-align: center; padding: 40px; color: var(--text-muted);">
+              Клієнтів не знайдено.
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+{% endblock %}

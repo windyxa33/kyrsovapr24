@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Редагування авто' if car else 'Додавання авто' }} — AutoRent{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 32px; padding-bottom: 60px;">
+
+  <div class="page-header">
+    <div>
+      <h1 style="font-size: 2.1rem; margin-bottom: 4px;">
+        {{ 'Редагування автомобіля' if car else 'Додавання нового авто в парк' }}
+      </h1>
+      <p style="margin-bottom: 0;">Заповніть технічні характеристики та тарифні параметри</p>
+    </div>
+    <a href="{{ url_for('fleet_manage') }}" class="btn btn-secondary">
+      <i class="fa-solid fa-arrow-left"></i> Назад до автопарку
+    </a>
+  </div>
+
+  <div class="form-card">
+    <form method="POST">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="brand">Марка: <span style="color: var(--danger);">*</span></label>
+          <input type="text" name="brand" id="brand" class="form-control" required
+                 value="{{ car.brand if car else '' }}" placeholder="Наприклад: Toyota">
+        </div>
+        <div class="form-group">
+          <label for="model">Модель: <span style="color: var(--danger);">*</span></label>
+          <input type="text" name="model" id="model" class="form-control" required
+                 value="{{ car.model if car else '' }}" placeholder="Наприклад: Camry">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="class_id">Клас автомобіля: <span style="color: var(--danger);">*</span></label>
+          <select name="class_id" id="class_id" class="form-select" required>
+            <option value="">-- Оберіть клас --</option>
+            {% for cls in all_classes %}
+              <option value="{{ cls.id }}" {% if car and car.class_id == cls.id %}selected{% endif %}>
+                {{ cls.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="license_plate">Державний номер: <span style="color: var(--danger);">*</span></label>
+          <input type="text" name="license_plate" id="license_plate" class="form-control" required
+                 value="{{ car.license_plate if car else '' }}" placeholder="AE 1234 KA">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="year">Рік випуску: <span style="color: var(--danger);">*</span></label>
+          <input type="number" name="year" id="year" class="form-control" required min="2010" max="2030"
+                 value="{{ car.year if car else 2023 }}">
+        </div>
+        <div class="form-group">
+          <label for="mileage">Пробіг (км):</label>
+          <input type="number" name="mileage" id="mileage" class="form-control" min="0"
+                 value="{{ car.mileage if car else 15000 }}">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="transmission">Коробка передач:</label>
+          <select name="transmission" id="transmission" class="form-select">
+            <option value="Автомат" {% if car and car.transmission == 'Автомат' %}selected{% endif %}>Автомат</option>
+            <option value="Механіка" {% if car and car.transmission == 'Механіка' %}selected{% endif %}>Механіка</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="fuel_type">Тип пального:</label>
+          <select name="fuel_type" id="fuel_type" class="form-select">
+            <option value="Бензин" {% if car and car.fuel_type == 'Бензин' %}selected{% endif %}>Бензин</option>
+            <option value="Дизель" {% if car and car.fuel_type == 'Дизель' %}selected{% endif %}>Дизель</option>
+            <option value="Гібрид" {% if car and car.fuel_type == 'Гібрид' %}selected{% endif %}>Гібрид</option>
+            <option value="Електро" {% if car and car.fuel_type == 'Електро' %}selected{% endif %}>Електро</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="daily_rate">Тариф оренди (грн / доба): <span style="color: var(--danger);">*</span></label>
+          <input type="number" step="0.01" name="daily_rate" id="daily_rate" class="form-control" required
+                 value="{{ car.daily_rate if car else '' }}" placeholder="1500.00">
+        </div>
+        <div class="form-group">
+          <label for="deposit_amount">Заставна вартість (грн):</label>
+          <input type="number" step="0.01" name="deposit_amount" id="deposit_amount" class="form-control"
+                 value="{{ car.deposit_amount if car else 5000 }}">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="seats">Кількість місць:</label>
+          <input type="number" name="seats" id="seats" class="form-control" min="2" max="9"
+                 value="{{ car.seats if car else 5 }}">
+        </div>
+        {% if car %}
+          <div class="form-group">
+            <label for="status">Статус в автопарку:</label>
+            <select name="status" id="status" class="form-select">
+              <option value="available" {% if car.status == 'available' %}selected{% endif %}>Вільний</option>
+              <option value="rented" {% if car.status == 'rented' %}selected{% endif %}>В оренді</option>
+              <option value="maintenance" {% if car.status == 'maintenance' %}selected{% endif %}>На ТО</option>
+              <option value="written_off" {% if car.status == 'written_off' %}selected{% endif %}>Списано</option>
+            </select>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label for="image_url">URL зображення автомобіля:</label>
+        <input type="url" name="image_url" id="image_url" class="form-control"
+               value="{{ car.image_url if car else '' }}" placeholder="https://images.unsplash.com/...">
+      </div>
+
+      <div class="form-group">
+        <label for="description">Опис комплектації:</label>
+        <textarea name="description" id="description" class="form-control" rows="3"
+                  placeholder="Опишіть комплектацію, витрату пального та переваги авто...">{{ car.description if car else '' }}</textarea>
+      </div>
+
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+        <a href="{{ url_for('fleet_manage') }}" class="btn btn-secondary">Скасувати</a>
+        <button type="submit" class="btn btn-primary btn-lg">
+          <i class="fa-solid fa-floppy-disk"></i> {{ 'Зберегти зміни' if car else 'Додати до автопарку' }}
+        </button>
+      </div>
+    </form>
+  </div>
+
+</div>
+{% endblock %}

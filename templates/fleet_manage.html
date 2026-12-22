@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Управління автопарком — AutoRent{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 32px; padding-bottom: 60px;">
+
+  <div class="page-header">
+    <div>
+      <h1 style="font-size: 2.1rem; margin-bottom: 4px;">Склад та управління автопарком</h1>
+      <p style="margin-bottom: 0;">Додавання, редагування та виведення автомобілів (CRUD)</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <a href="{{ url_for('bookings_list') }}" class="btn btn-secondary">
+        <i class="fa-solid fa-file-contract"></i> Журнал заявок
+      </a>
+      <a href="{{ url_for('car_add') }}" class="btn btn-accent">
+        <i class="fa-solid fa-plus-circle"></i> Додати авто
+      </a>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filter-bar">
+    <form method="GET" action="{{ url_for('fleet_manage') }}" class="inventory-filter-grid">
+      <div class="filter-field filter-field-search">
+        <input type="text" name="q" value="{{ search }}" class="form-control" placeholder="Пошук (марка, модель, держномер)...">
+      </div>
+
+      <div class="filter-field">
+        <select name="class_id" class="form-select">
+          <option value="">Усі класи</option>
+          {% for cls in all_classes %}
+            <option value="{{ cls.id }}" {% if current_class == cls.id %}selected{% endif %}>
+              {{ cls.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <select name="status" class="form-select">
+          <option value="">Будь-який статус</option>
+          <option value="available" {% if current_status == 'available' %}selected{% endif %}>Вільний</option>
+          <option value="rented" {% if current_status == 'rented' %}selected{% endif %}>В оренді</option>
+          <option value="maintenance" {% if current_status == 'maintenance' %}selected{% endif %}>На ТО</option>
+          <option value="written_off" {% if current_status == 'written_off' %}selected{% endif %}>Списано</option>
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-filter"></i> Застосувати</button>
+        <a href="{{ url_for('fleet_manage') }}" class="btn btn-secondary" title="Скинути"><i class="fa-solid fa-rotate-left"></i></a>
+      </div>
+    </form>
+  </div>
+
+  <!-- Fleet table -->
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>ID / Фото</th>
+          <th>Автомобіль</th>
+          <th>Клас</th>
+          <th>Держномер</th>
+          <th>КПП / Пальне</th>
+          <th>Тариф / Застава</th>
+          <th>Статус</th>
+          <th style="text-align: right;">Дії (CRUD)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if cars %}
+          {% for car in cars %}
+            <tr>
+              <td>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <img src="{{ car.image_url }}" alt="{{ car.brand }}" style="width: 52px; height: 38px; border-radius: 6px; object-fit: cover; border: 1px solid #e2e8f0;">
+                  <span style="font-size: 0.8rem; color: var(--text-muted);">#{{ car.id }}</span>
+                </div>
+              </td>
+              <td>
+                <strong>{{ car.brand }} {{ car.model }}</strong><br>
+                <span style="font-size: 0.8rem; color: var(--text-muted);">{{ car.year }} р. &bull; {{ car.mileage }} км</span>
+              </td>
+              <td>{{ car.class_name }}</td>
+              <td><code>{{ car.license_plate }}</code></td>
+              <td>
+                <span style="font-size: 0.85rem;">{{ car.transmission }} / {{ car.fuel_type }}</span>
+              </td>
+              <td>
+                <strong>{{ "%.0f"|format(car.daily_rate) }} грн</strong><br>
+                <span style="font-size: 0.75rem; color: var(--text-muted);">Застава: {{ "%.0f"|format(car.deposit_amount) }} грн</span>
+              </td>
+              <td>
+                <span class="badge badge-{{ car.status }}">
+                  {% if car.status == 'available' %}Вільний
+                  {% elif car.status == 'rented' %}В оренді
+                  {% elif car.status == 'maintenance' %}На ТО
+                  {% elif car.status == 'written_off' %}Списано
+                  {% else %}{{ car.status }}{% endif %}
+                </span>
+              </td>
+              <td style="text-align: right;">
+                <div style="display: flex; gap: 6px; justify-content: flex-end;">
+                  <a href="{{ url_for('car_detail', car_id=car.id) }}" class="btn btn-secondary btn-sm" title="Перегляд">
+                    <i class="fa-solid fa-eye"></i>
+                  </a>
+                  <a href="{{ url_for('car_edit', car_id=car.id) }}" class="btn btn-secondary btn-sm" title="Редагувати">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                  </a>
+                  {% if car.status != 'rented' and car.status != 'written_off' %}
+                    <button type="button"
+                            class="btn btn-danger btn-sm btn-open-delete-car-modal"
+                            data-car-id="{{ car.id }}"
+                            data-name="{{ car.brand }} {{ car.model }} ({{ car.year }})"
+                            data-plate="{{ car.license_plate }}"
+                            title="Видалити або списати">
+                      <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="8" style="text-align: center; padding: 40px; color: var(--text-muted);">
+              Автомобілів за цими параметрами не знайдено.
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+{% endblock %}

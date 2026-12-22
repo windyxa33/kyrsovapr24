@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Автопарк — AutoRent{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 28px; padding-bottom: 64px;">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 20px;">
+    <div>
+      <h1 style="font-size: 1.9rem; margin-bottom: 4px; color: #141414;">Автопарк</h1>
+      <p style="margin: 0; color: #6b7280; font-size: 0.92rem;">Знайдено {{ cars|length }} авто</p>
+    </div>
+    {% if current_user and current_user.role in ('admin', 'manager') %}
+      <a href="{{ url_for('car_add') }}" class="nc-btn" style="background:#141414; color:#fff;">+ Додати авто</a>
+    {% endif %}
+  </div>
+
+  <!-- Category pills -->
+  <div class="nc-cat-pills" style="margin-bottom: 18px;">
+    <a href="{{ url_for('catalog') }}" class="nc-pill {% if not current_category %}nc-pill-active{% endif %}">Усі авто</a>
+    {% for cls in all_classes %}
+      <a href="{{ url_for('catalog', category=cls.slug) }}" class="nc-pill {% if current_category == cls.slug %}nc-pill-active{% endif %}">{{ cls.name }}</a>
+    {% endfor %}
+  </div>
+
+  <!-- Simple filter row -->
+  <form method="GET" action="{{ url_for('catalog') }}" class="nc-filter-bar">
+    {% if current_category %}
+      <input type="hidden" name="category" value="{{ current_category }}">
+    {% endif %}
+    <input type="text" name="q" value="{{ search_query }}" class="form-control" style="flex:1; min-width:200px;" placeholder="Пошук за маркою або моделлю...">
+    <select name="transmission" class="form-select" style="width:170px;">
+      <option value="">Будь-яка КПП</option>
+      <option value="Автомат" {% if current_transmission == 'Автомат' %}selected{% endif %}>Автомат</option>
+      <option value="Механіка" {% if current_transmission == 'Механіка' %}selected{% endif %}>Механіка</option>
+    </select>
+    <select name="fuel_type" class="form-select" style="width:170px;">
+      <option value="">Будь-яке пальне</option>
+      <option value="Бензин" {% if current_fuel == 'Бензин' %}selected{% endif %}>Бензин</option>
+      <option value="Дизель" {% if current_fuel == 'Дизель' %}selected{% endif %}>Дизель</option>
+      <option value="Гібрид" {% if current_fuel == 'Гібрид' %}selected{% endif %}>Гібрид</option>
+    </select>
+    <select name="sort" class="form-select" style="width:185px;">
+      <option value="newest" {% if current_sort == 'newest' %}selected{% endif %}>За замовчуванням</option>
+      <option value="price_asc" {% if current_sort == 'price_asc' %}selected{% endif %}>Ціна: від низької</option>
+      <option value="price_desc" {% if current_sort == 'price_desc' %}selected{% endif %}>Ціна: від високої</option>
+    </select>
+    <button type="submit" class="nc-btn" style="background:#141414; color:#fff;">Знайти</button>
+    <a href="{{ url_for('catalog') }}" class="nc-btn">Скинути</a>
+  </form>
+
+  {% if cars %}
+    <div class="nc-grid">
+      {% for car in cars %}
+        <article class="nc-card">
+          <div class="nc-card-head">
+            <a href="{{ url_for('car_detail', car_id=car.id) }}" class="nc-card-title">{{ car.brand }} {{ car.model }}</a>
+            <div class="nc-card-sub">або подібний | {{ car.class_name }}</div>
+          </div>
+
+          <a href="{{ url_for('car_detail', car_id=car.id) }}" class="nc-card-img">
+            <img src="{{ car.image_url }}" alt="{{ car.brand }} {{ car.model }}" loading="lazy">
+          </a>
+
+          <div class="nc-card-foot">
+            <div class="nc-price">
+              <div class="nc-price-val"><span>від</span> {{ "%.0f"|format(car.daily_rate) }} €</div>
+              <div class="nc-price-note">місяць з ПДВ</div>
+            </div>
+            <a href="{{ url_for('book_car', car_id=car.id) }}" class="nc-btn">Бронювати</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div style="text-align:center; padding:60px 20px; border:1px solid #e5e7eb; border-radius:14px;">
+      <h3>Автомобілів не знайдено</h3>
+      <p style="margin:8px 0 16px;">Спробуйте змінити параметри пошуку.</p>
+      <a href="{{ url_for('catalog') }}" class="nc-btn">Показати весь автопарк</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

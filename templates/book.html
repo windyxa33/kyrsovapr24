@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Онлайн-бронювання авто — AutoRent{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 32px; padding-bottom: 60px;">
+
+  <div class="page-header">
+    <div>
+      <h1 style="font-size: 2.1rem; margin-bottom: 4px;">Онлайн-бронювання автомобіля</h1>
+      <p style="margin-bottom: 0;">Оберіть авто, дати поїздки та отримайте миттєвий розрахунок вартості</p>
+    </div>
+    <a href="{{ url_for('catalog') }}" class="btn btn-secondary">
+      <i class="fa-solid fa-arrow-left"></i> До каталогу
+    </a>
+  </div>
+
+  <div class="form-card">
+    <form method="POST" action="{{ url_for('book_car') }}" id="onlineBookingForm">
+
+      <h3 style="border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 20px;">
+        <i class="fa-solid fa-car" style="color: var(--primary);"></i> 1. Вибір автомобіля та термінів
+      </h3>
+
+      <div class="form-group">
+        <label for="carSelect">Доступний автомобіль: <span style="color: var(--danger);">*</span></label>
+        <select name="car_id" id="carSelect" class="form-select" required>
+          <option value="">-- Оберіть автомобіль --</option>
+          {% for car in available_cars %}
+            <option value="{{ car.id }}"
+                    data-rate="{{ car.daily_rate }}"
+                    data-deposit="{{ car.deposit_amount }}"
+                    {% if preselected_car_id == car.id %}selected{% endif %}>
+              [{{ car.class_name }}] {{ car.brand }} {{ car.model }} ({{ car.year }}, {{ car.transmission }}) — {{ "%.0f"|format(car.daily_rate) }} грн/доба
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="startDate">Дата отримання авто: <span style="color: var(--danger);">*</span></label>
+          <input type="date" name="start_date" id="startDate" class="form-control" value="{{ today }}" required>
+        </div>
+        <div class="form-group">
+          <label for="endDate">Дата повернення авто: <span style="color: var(--danger);">*</span></label>
+          <input type="date" name="expected_return_date" id="endDate" class="form-control" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="pickup_location">Місце отримання автомобіля:</label>
+        <select name="pickup_location" id="pickup_location" class="form-select">
+          <option value="м. Дніпро, центральний офіс (просп. Яворницького, 60)">м. Дніпро, центральний офіс (просп. Яворницького, 60)</option>
+          <option value="м. Дніпро, Залізничний вокзал">м. Дніпро, Залізничний вокзал</option>
+          <option value="Аеропорт Дніпро / Подача за адресою">Аеропорт Дніпро / Подача за адресою</option>
+        </select>
+      </div>
+
+      <!-- Price preview -->
+      <div class="calc-preview-card">
+        <h4 style="color: var(--primary); margin-bottom: 12px; font-size: 1.05rem;">
+          <i class="fa-solid fa-calculator"></i> Попередній розрахунок вартості:
+        </h4>
+        <div class="calc-preview-grid">
+          <div>
+            <span style="color: var(--text-muted); font-size: 0.8rem; display: block;">Тривалість:</span>
+            <strong id="calcDays" style="font-size: 1.1rem; color: var(--secondary);">0 діб</strong>
+          </div>
+          <div>
+            <span style="color: var(--text-muted); font-size: 0.8rem; display: block;">Тариф:</span>
+            <strong id="calcRate" style="font-size: 1.1rem; color: var(--secondary);">0.00 грн</strong>
+          </div>
+          <div>
+            <span style="color: var(--text-muted); font-size: 0.8rem; display: block;">До сплати:</span>
+            <strong id="calcTotal" style="font-size: 1.2rem; color: var(--primary);">0.00 грн</strong>
+          </div>
+          <div>
+            <span style="color: var(--text-muted); font-size: 0.8rem; display: block;">Застава (повертається):</span>
+            <strong id="calcDeposit" style="font-size: 1.1rem; color: var(--accent-hover);">0.00 грн</strong>
+          </div>
+        </div>
+      </div>
+
+      <h3 style="border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 20px; margin-top: 30px;">
+        <i class="fa-solid fa-id-card" style="color: var(--primary);"></i> 2. Контактні дані водія
+      </h3>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="full_name">ПІБ водія: <span style="color: var(--danger);">*</span></label>
+          <input type="text" name="full_name" id="full_name" class="form-control" placeholder="Шевченко Тарас Григорович" required>
+        </div>
+        <div class="form-group">
+          <label for="phone">Номер телефону: <span style="color: var(--danger);">*</span></label>
+          <input type="tel" name="phone" id="phone" class="form-control" placeholder="+38 (0__) ___-__-__" required>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="driver_license">Серія та № посвідчення водія: <span style="color: var(--danger);">*</span></label>
+          <input type="text" name="driver_license" id="driver_license" class="form-control" placeholder="BXC 123456" required>
+        </div>
+        <div class="form-group">
+          <label for="email">Email (для квитанції):</label>
+          <input type="email" name="email" id="email" class="form-control" placeholder="driver@example.com">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="notes">Додаткові побажання (дитяче крісло, GPS тощо):</label>
+        <textarea name="notes" id="notes" class="form-control" rows="2" placeholder="Наприклад: потрібне дитяче автокрісло..."></textarea>
+      </div>
+
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+        <a href="{{ url_for('catalog') }}" class="btn btn-secondary">Скасувати</a>
+        <button type="submit" class="btn btn-accent btn-lg">
+          <i class="fa-solid fa-check"></i> Підтвердити онлайн-бронювання
+        </button>
+      </div>
+    </form>
+  </div>
+
+</div>
+{% endblock %}

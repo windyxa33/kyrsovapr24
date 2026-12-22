@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Внутрішня помилка сервера (500) — AutoRent{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 80px; padding-bottom: 100px; text-align: center;">
+  <div style="max-width: 580px; margin: 0 auto; background: var(--bg-card); padding: 50px 30px; border-radius: var(--radius-lg); border: 1px solid #e2e8f0; box-shadow: var(--shadow-md);">
+    <div style="font-size: 5rem; font-weight: 900; color: var(--danger); line-height: 1; margin-bottom: 16px;">
+      500
+    </div>
+    <h2 style="margin-bottom: 12px;">Помилка сервера</h2>
+    <p style="margin-bottom: 28px;">
+      Виникла непередбачувана помилка при обробці вашого запиту. Адміністратор системи вже сповіщений.
+    </p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">
+      <i class="fa-solid fa-house"></i> Повернутися на головну
+    </a>
+  </div>
+</div>
+{% endblock %}

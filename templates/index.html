@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}AutoRent — Оренда авто для бізнесу{% endblock %}
+
+{% block content %}
+<section class="nc-hero">
+  <div class="container">
+    <div class="nc-hero-inner">
+      <h1>Оренда авто для бізнесу</h1>
+      <p>Понад {{ stats.cars }} автомобілів — позашляховики, пікапи, мінівени, комерційні фургони та преміум-клас. Офіційний договір з ПДВ.</p>
+      <div class="nc-cat-pills">
+        <a href="{{ url_for('catalog') }}" class="nc-pill nc-pill-active">Усі авто</a>
+        {% for cls in all_classes %}
+          <a href="{{ url_for('catalog', category=cls.slug) }}" class="nc-pill">{{ cls.name }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="padding: 36px 0 64px; background: #fff;">
+  <div class="container">
+    <div class="nc-grid">
+      {% for car in all_cars %}
+        <article class="nc-card">
+          <div class="nc-card-head">
+            <a href="{{ url_for('car_detail', car_id=car.id) }}" class="nc-card-title">{{ car.brand }} {{ car.model }}</a>
+            <div class="nc-card-sub">або подібний | {{ car.class_name }}</div>
+          </div>
+
+          <a href="{{ url_for('car_detail', car_id=car.id) }}" class="nc-card-img">
+            <img src="{{ car.image_url }}" alt="{{ car.brand }} {{ car.model }}" loading="lazy">
+          </a>
+
+          <div class="nc-card-foot">
+            <div class="nc-price">
+              <div class="nc-price-val"><span>від</span> {{ "%.0f"|format(car.daily_rate) }} €</div>
+              <div class="nc-price-note">місяць з ПДВ</div>
+            </div>
+            <a href="{{ url_for('book_car', car_id=car.id) }}" class="nc-btn">Бронювати</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

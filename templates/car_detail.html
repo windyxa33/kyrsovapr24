@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}{{ car.brand }} {{ car.model }} ({{ car.year }}) — AutoRent{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 32px; padding-bottom: 60px;">
+
+  <!-- Breadcrumbs -->
+  <nav style="font-size: 0.9rem; margin-bottom: 24px; color: var(--text-muted);">
+    <a href="{{ url_for('index') }}">Головна</a> &gt;
+    <a href="{{ url_for('catalog') }}">Автопарк</a> &gt;
+    <a href="{{ url_for('catalog', category=car.class_slug) }}">{{ car.class_name }}</a> &gt;
+    <span style="color: var(--secondary); font-weight: 600;">{{ car.brand }} {{ car.model }}</span>
+  </nav>
+
+  <div style="display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 40px; background: var(--bg-card); padding: 36px; border-radius: var(--radius-lg); border: 1px solid #e2e8f0; box-shadow: var(--shadow-sm); margin-bottom: 40px;" class="item-detail-grid">
+    <div>
+      <div style="border-radius: var(--radius-md); overflow: hidden; border: 1px solid #e2e8f0; height: 420px; background: #f8fafc;">
+        <img src="{{ car.image_url }}" alt="{{ car.brand }} {{ car.model }}" style="width: 100%; height: 100%; object-fit: cover;">
+      </div>
+    </div>
+
+    <div>
+      <div style="display: flex; gap: 10px; margin-bottom: 12px; align-items: center;">
+        <span class="badge" style="background: var(--primary-light); color: var(--primary);">{{ car.class_name }}</span>
+        <span class="badge badge-{{ car.status }}">
+          {% if car.status == 'available' %}Вільний до бронювання
+          {% elif car.status == 'rented' %}Наразі в оренді
+          {% elif car.status == 'maintenance' %}На технічному обслуговуванні
+          {% elif car.status == 'written_off' %}Виведено з автопарку
+          {% else %}{{ car.status }}{% endif %}
+        </span>
+      </div>
+
+      <h1 style="font-size: 2.1rem; margin-bottom: 12px;">{{ car.brand }} {{ car.model }} ({{ car.year }})</h1>
+
+      <div style="font-size: 1.75rem; font-weight: 800; color: var(--primary); margin-bottom: 24px;">
+        {{ "%.0f"|format(car.daily_rate) }} <span style="font-size: 1rem; font-weight: 400; color: var(--text-muted);">грн / доба</span>
+      </div>
+
+      <!-- Specs -->
+      <div style="background: var(--bg-main); border-radius: var(--radius-sm); padding: 18px; margin-bottom: 24px; border: 1px solid #e2e8f0;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; font-size: 0.92rem;">
+          <div><strong style="color: var(--secondary);">Коробка передач:</strong> {{ car.transmission }}</div>
+          <div><strong style="color: var(--secondary);">Тип пального:</strong> {{ car.fuel_type }}</div>
+          <div><strong style="color: var(--secondary);">Кількість місць:</strong> {{ car.seats }}</div>
+          <div><strong style="color: var(--secondary);">Пробіг:</strong> {{ car.mileage }} км</div>
+          <div><strong style="color: var(--secondary);">Держномер:</strong> <code>{{ car.license_plate }}</code></div>
+          <div><strong style="color: var(--secondary);">Застава:</strong> {{ "%.0f"|format(car.deposit_amount) }} грн</div>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 30px;">
+        <h4 style="margin-bottom: 8px;">Опис та комплектація:</h4>
+        <p style="line-height: 1.7; color: var(--text-muted);">{{ car.description }}</p>
+      </div>
+
+      <!-- Actions -->
+      <div style="display: flex; gap: 14px; flex-wrap: wrap;">
+        {% if car.status == 'available' %}
+          <a href="{{ url_for('book_car', car_id=car.id) }}" class="btn btn-accent btn-lg">
+            <i class="fa-solid fa-calendar-check"></i> Забронювати онлайн
+          </a>
+          {% if current_user %}
+            <a href="{{ url_for('booking_new', car_id=car.id) }}" class="btn btn-primary btn-lg">
+              <i class="fa-solid fa-file-signature"></i> Видати за договором
+            </a>
+          {% endif %}
+        {% else %}
+          <button class="btn btn-secondary btn-lg" disabled style="opacity: 0.6; cursor: not-allowed;">
+            <i class="fa-solid fa-ban"></i> Авто тимчасово недоступне
+          </button>
+        {% endif %}
+
+        {% if current_user %}
+          <a href="{{ url_for('car_edit', car_id=car.id) }}" class="btn btn-secondary btn-lg">
+            <i class="fa-solid fa-pen-to-square"></i> Редагувати
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Booking history -->
+  {% if current_user and recent_bookings %}
+    <div style="margin-top: 40px;">
+      <h3>Історія оренд цього автомобіля</h3>
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>№ Заявки</th>
+              <th>Клієнт</th>
+              <th>Телефон</th>
+              <th>Період оренди</th>
+              <th>Днів</th>
+              <th>Сума</th>
+              <th>Статус</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in recent_bookings %}
+              <tr>
+                <td><strong>{{ b.booking_number }}</strong></td>
+                <td>{{ b.client_name }}</td>
+                <td>{{ b.client_phone }}</td>
+                <td>{{ b.start_date }} &rarr; {{ b.expected_return_date }}</td>
+                <td>{{ b.days_count }}</td>
+                <td><strong>{{ "%.2f"|format(b.total_price) }} грн</strong></td>
+                <td>
+                  <span class="badge badge-{{ b.status }}">
+                    {% if b.status == 'pending' %}Очікує
+                    {% elif b.status == 'active' %}В оренді
+                    {% elif b.status == 'returned' %}Завершено
+                    {% elif b.status == 'cancelled' %}Скасовано
+                    {% else %}{{ b.status }}{% endif %}
+                  </span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

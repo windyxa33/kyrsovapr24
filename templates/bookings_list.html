@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Журнал заявок та договорів — AutoRent{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 32px; padding-bottom: 60px;">
+
+  <div class="page-header">
+    <div>
+      <h1 style="font-size: 2.1rem; margin-bottom: 4px;">Журнал заявок та договорів оренди</h1>
+      <p style="margin-bottom: 0;">Обробка онлайн-бронювань, видача та прийом автомобілів (CRUD)</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <a href="{{ url_for('fleet_manage') }}" class="btn btn-secondary">
+        <i class="fa-solid fa-warehouse"></i> Склад авто
+      </a>
+      <a href="{{ url_for('booking_new') }}" class="btn btn-accent">
+        <i class="fa-solid fa-plus-circle"></i> Оформити договір
+      </a>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filter-bar">
+    <div class="rentals-filter-container">
+      <div class="rentals-status-tabs">
+        <a href="{{ url_for('bookings_list') }}" class="btn btn-sm {% if not current_status %}btn-primary{% else %}btn-secondary{% endif %}">
+          Усі заявки
+        </a>
+        <a href="{{ url_for('bookings_list', status='pending') }}" class="btn btn-sm {% if current_status == 'pending' %}btn-primary{% else %}btn-secondary{% endif %}">
+          Очікують
+        </a>
+        <a href="{{ url_for('bookings_list', status='active') }}" class="btn btn-sm {% if current_status == 'active' %}btn-primary{% else %}btn-secondary{% endif %}">
+          В оренді
+        </a>
+        <a href="{{ url_for('bookings_list', status='returned') }}" class="btn btn-sm {% if current_status == 'returned' %}btn-primary{% else %}btn-secondary{% endif %}">
+          Завершені
+        </a>
+        <a href="{{ url_for('bookings_list', status='cancelled') }}" class="btn btn-sm {% if current_status == 'cancelled' %}btn-primary{% else %}btn-secondary{% endif %}">
+          Скасовані
+        </a>
+      </div>
+
+      <form method="GET" action="{{ url_for('bookings_list') }}" class="rentals-search-form">
+        {% if current_status %}
+          <input type="hidden" name="status" value="{{ current_status }}">
+        {% endif %}
+        <input type="text" name="q" value="{{ search }}" class="form-control" placeholder="Пошук (№, клієнт, авто, номер)...">
+        <button type="submit" class="btn btn-secondary"><i class="fa-solid fa-magnifying-glass"></i></button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bookings table -->
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>№ Заявки</th>
+          <th>Клієнт</th>
+          <th>Автомобіль</th>
+          <th>Період</th>
+          <th>Діб</th>
+          <th>Вартість</th>
+          <th>Застава</th>
+          <th>Статус</th>
+          <th style="text-align: right;">Дії</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if bookings %}
+          {% for b in bookings %}
+            {% set is_overdue = (b.status == 'active' and (b.expected_return_date|string) < today) %}
+            <tr>
+              <td>
+                <strong style="color: var(--secondary);">{{ b.booking_number }}</strong><br>
+                <span style="font-size: 0.75rem; color: var(--text-muted);">{{ (b.created_at|string)[:10] }}</span>
+              </td>
+              <td>
+                <strong>{{ b.client_name }}</strong><br>
+                <span style="font-size: 0.8rem; color: var(--text-muted);"><i class="fa-solid fa-phone"></i> {{ b.client_phone }}</span>
+              </td>
+              <td>
+                <strong>{{ b.car_name }}</strong><br>
+                <code style="font-size: 0.78rem;">{{ b.license_plate }}</code>
+              </td>
+              <td>
+                <span style="color: #065f46; font-weight: 500;">{{ b.start_date }}</span> &rarr;
+                <span style="{% if is_overdue %}color: var(--danger); font-weight: 700;{% else %}color: #1e40af;{% endif %}">
+                  {{ b.expected_return_date }}
+                </span>
+                {% if is_overdue %}
+                  <span class="badge badge-overdue" style="display: block; width: fit-content; margin-top: 4px;">Прострочено!</span>
+                {% endif %}
+              </td>
+              <td>{{ b.days_count }}</td>
+              <td>
+                <strong style="color: var(--primary);">{{ "%.0f"|format(b.total_price) }} грн</strong><br>
+                <span style="font-size: 0.75rem; color: var(--text-muted);">{{ "%.0f"|format(b.daily_rate) }} грн/доба</span>
+              </td>
+              <td>{{ "%.0f"|format(b.deposit_paid) }} грн</td>
+              <td>
+                <span class="badge badge-{{ b.status }}">
+                  {% if b.status == 'pending' %}Очікує
+                  {% elif b.status == 'active' %}В оренді
+                  {% elif b.status == 'returned' %}Повернуто
+                  {% elif b.status == 'cancelled' %}Скасовано
+                  {% else %}{{ b.status }}{% endif %}
+                </span>
+              </td>
+              <td style="text-align: right;">
+                {% if b.status == 'pending' %}
+                  <div style="display: flex; gap: 6px; justify-content: flex-end;">
+                    <form method="POST" action="{{ url_for('booking_activate', booking_id=b.id) }}" style="margin: 0;">
+                      <button type="submit" class="btn btn-accent btn-sm" title="Підтвердити та видати авто">
+                        <i class="fa-solid fa-key"></i> Видати
+                      </button>
+                    </form>
+                    <button type="button"
+                            class="btn btn-danger btn-sm btn-open-cancel-modal"
+                            data-booking-id="{{ b.id }}"
+                            data-number="{{ b.booking_number }}"
+                            data-car="{{ b.car_name }}"
+                            title="Скасувати заявку">
+                      <i class="fa-solid fa-xmark"></i>
+                    </button>
+                  </div>
+                {% elif b.status == 'active' %}
+                  <div style="display: flex; gap: 6px; justify-content: flex-end;">
+                    <button type="button"
+                            class="btn btn-primary btn-sm btn-open-return-modal"
+                            data-booking-id="{{ b.id }}"
+                            data-number="{{ b.booking_number }}"
+                            data-client="{{ b.client_name }}"
+                            title="Прийняти повернення авто">
+                      <i class="fa-solid fa-check"></i> Повернути
+                    </button>
+                    <button type="button"
+                            class="btn btn-danger btn-sm btn-open-cancel-modal"
+                            data-booking-id="{{ b.id }}"
+                            data-number="{{ b.booking_number }}"
+                            data-car="{{ b.car_name }}"
+                            title="Скасувати договір">
+                      <i class="fa-solid fa-ban"></i>
+                    </button>
+                  </div>
+                {% elif b.status == 'returned' %}
+                  <span style="font-size: 0.82rem; color: #15803d;"><i class="fa-solid fa-circle-check"></i> Закрито {{ b.actual_return_date }}</span>
+                {% else %}
+                  <span style="font-size: 0.82rem; color: var(--text-muted);">Скасовано</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="9" style="text-align: center; padding: 40px; color: var(--text-muted);">
+              Заявок за цими параметрами не знайдено.
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+{% endblock %}

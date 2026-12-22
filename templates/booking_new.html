@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}Оформлення договору оренди — AutoRent{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 32px; padding-bottom: 60px;">
+
+  <div class="page-header">
+    <div>
+      <h1 style="font-size: 2.1rem; margin-bottom: 4px;">Оформлення договору видачі авто</h1>
+      <p style="margin-bottom: 0;">Швидке оформлення оренди менеджером у пункті видачі</p>
+    </div>
+    <a href="{{ url_for('bookings_list') }}" class="btn btn-secondary">
+      <i class="fa-solid fa-arrow-left"></i> До журналу заявок
+    </a>
+  </div>
+
+  <div class="form-card">
+    <form method="POST" action="{{ url_for('booking_new') }}" id="bookingForm">
+
+      <!-- Client selection -->
+      <h3 style="border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 20px;">
+        <i class="fa-solid fa-user" style="color: var(--primary);"></i> 1. Інформація про водія (клієнта)
+      </h3>
+
+      <div class="form-group" style="display: flex; gap: 24px; margin-bottom: 20px;">
+        <label style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
+          <input type="radio" name="client_type" value="existing" checked> Обрати існуючого клієнта
+        </label>
+        <label style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
+          <input type="radio" name="client_type" value="new"> Зареєструвати нового клієнта
+        </label>
+      </div>
+
+      <div id="existingClientBox" class="form-group">
+        <label for="existing_client_id">Оберіть клієнта з бази: <span style="color: var(--danger);">*</span></label>
+        <select name="existing_client_id" id="existing_client_id" class="form-select">
+          <option value="">-- Оберіть клієнта (ПІБ / Телефон / Посвідчення) --</option>
+          {% for c in clients %}
+            <option value="{{ c.id }}">{{ c.full_name }} ({{ c.phone }}, {{ c.driver_license }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div id="newClientBox" style="display: none; background: #f8fafc; padding: 20px; border-radius: var(--radius-sm); border: 1px dashed #cbd5e1; margin-bottom: 24px;">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="new_client_name">ПІБ клієнта: <span style="color: var(--danger);">*</span></label>
+            <input type="text" name="new_client_name" id="new_client_name" class="form-control" placeholder="Шевченко Тарас Григорович">
+          </div>
+          <div class="form-group">
+            <label for="new_client_phone">Номер телефону: <span style="color: var(--danger);">*</span></label>
+            <input type="tel" name="new_client_phone" id="new_client_phone" class="form-control" placeholder="+38 (0__) ___-__-__">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="new_client_license">Посвідчення водія: <span style="color: var(--danger);">*</span></label>
+            <input type="text" name="new_client_license" id="new_client_license" class="form-control" placeholder="BXC 123456">
+          </div>
+          <div class="form-group">
+            <label for="new_client_email">Email:</label>
+            <input type="email" name="new_client_email" id="new_client_email" class="form-control" placeholder="client@example.com">
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="new_client_address">Адреса проживання:</label>
+          <input type="text" name="new_client_address" id="new_client_address" class="form-control" placeholder="м. Дніпро, вул. Шевченка, 1">
+        </div>
+      </div>
+
+      <!-- Car & dates -->
+      <h3 style="border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 20px; margin-top: 30px;">
+        <i class="fa-solid fa-car" style="color: var(--primary);"></i> 2. Автомобіль та терміни оренди
+      </h3>
+
+      <div class="form-group">
+        <label for="carSelect">Автомобіль (тільки вільні): <span style="color: var(--danger);">*</span></label>
+        <select name="car_id" id="carSelect" class="form-select" required>
+          <option value="">-- Оберіть вільний автомобіль --</option>
+          {% for car in available_cars %}
+            <option value="{{ car.id }}"
+                    data-rate="{{ car.daily_rate }}"
+                    data-deposit="{{ car.deposit_amount }}"
+                    {% if preselected_car_id == car.id %}selected{% endif %}>
+              [{{ car.class_name }}] {{ car.brand }} {{ car.model }} ({{ car.license_plate }}) — {{ "%.0f"|format(car.daily_rate) }} грн/доба
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="startDate">Дата видачі: <span style="color: var(--danger);">*</span></label>
+          <input type="date" name="start_date" id="startDate" class="form-control" value="{{ today }}" required>
+        </div>
+        <div class="form-group">
+          <label for="endDate">Дата повернення: <span style="color: var(--danger);">*</span></label>
+          <input type="date" name="expected_return_date" id="endDate" class="form-control" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="pickup_location">Місце видачі:</label>
+        <input type="text" name="pickup_location" id="pickup_location" class="form-control" value="м. Дніпро, центральний офіс (просп. Яворницького, 60)">
+      </div>
+
+      <!-- Price preview -->
+      <div class="calc-preview-card">
+        <h4 style="color: var(--primary); margin-bottom: 12px; font-size: 1.05rem;">
+          <i class="fa-solid fa-calculator"></i> Розрахунок вартості оренди:
+        </h4>
+        <div class="calc-preview-grid">
+          <div>
+            <span style="color: var(--text-muted); font-size: 0.8rem; display: block;">Тривалість:</span>
+            <strong id="calcDays" style="font-size: 1.1rem; color: var(--secondary);">0 діб</strong>
+          </div>
+          <div>
+            <span style="color: var(--text-muted); font-size: 0.8rem; display: block;">Тариф:</span>
+            <strong id="calcRate" style="font-size: 1.1rem; color: var(--secondary);">0.00 грн</strong>
+          </div>
+          <div>
+            <span style="color: var(--text-muted); font-size: 0.8rem; display: block;">До сплати:</span>
+            <strong id="calcTotal" style="font-size: 1.2rem; color: var(--primary);">0.00 грн</strong>
+          </div>
+          <div>
+            <span style="color: var(--text-muted); font-size: 0.8rem; display: block;">Застава:</span>
+            <strong id="calcDeposit" style="font-size: 1.1rem; color: var(--accent-hover);">0.00 грн</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="notes">Примітки до договору:</label>
+        <textarea name="notes" id="notes" class="form-control" rows="2" placeholder="Стан кузова, рівень пального, додаткове обладнання..."></textarea>
+      </div>
+
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+        <a href="{{ url_for('bookings_list') }}" class="btn btn-secondary">Скасувати</a>
+        <button type="submit" class="btn btn-accent btn-lg">
+          <i class="fa-solid fa-file-signature"></i> Затвердити та видати авто
+        </button>
+      </div>
+    </form>
+  </div>
+
+</div>
+{% endblock %}

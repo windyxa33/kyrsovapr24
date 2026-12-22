@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Редагування клієнта' if client else 'Новий клієнт' }} — AutoRent{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 32px; padding-bottom: 60px;">
+
+  <div class="page-header">
+    <div>
+      <h1 style="font-size: 2.1rem; margin-bottom: 4px;">
+        {{ 'Редагування картки клієнта' if client else 'Реєстрація нового клієнта' }}
+      </h1>
+      <p style="margin-bottom: 0;">Персональні та водійські дані орендаря</p>
+    </div>
+    <a href="{{ url_for('clients_list') }}" class="btn btn-secondary">
+      <i class="fa-solid fa-arrow-left"></i> Назад до списку
+    </a>
+  </div>
+
+  <div class="form-card" style="max-width: 680px;">
+    <form method="POST">
+      <div class="form-group">
+        <label for="full_name">ПІБ водія: <span style="color: var(--danger);">*</span></label>
+        <input type="text" name="full_name" id="full_name" class="form-control" required
+               value="{{ client.full_name if client else '' }}" placeholder="Шевченко Тарас Григорович">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="phone">Номер телефону: <span style="color: var(--danger);">*</span></label>
+          <input type="tel" name="phone" id="phone" class="form-control" required
+                 value="{{ client.phone if client else '' }}" placeholder="+38 (0__) ___-__-__">
+        </div>
+        <div class="form-group">
+          <label for="driver_license">Посвідчення водія (серія та №): <span style="color: var(--danger);">*</span></label>
+          <input type="text" name="driver_license" id="driver_license" class="form-control" required
+                 value="{{ client.driver_license if client else '' }}" placeholder="BXC 123456">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Електронна пошта (Email):</label>
+        <input type="email" name="email" id="email" class="form-control"
+               value="{{ client.email if client else '' }}" placeholder="client@example.com">
+      </div>
+
+      <div class="form-group">
+        <label for="address">Адреса проживання:</label>
+        <input type="text" name="address" id="address" class="form-control"
+               value="{{ client.address if client else '' }}" placeholder="м. Дніпро, просп. Науки, 10">
+      </div>
+
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+        <a href="{{ url_for('clients_list') }}" class="btn btn-secondary">Скасувати</a>
+        <button type="submit" class="btn btn-primary btn-lg">
+          <i class="fa-solid fa-floppy-disk"></i> {{ 'Зберегти зміни' if client else 'Зареєструвати' }}
+        </button>
+      </div>
+    </form>
+  </div>
+
+</div>
+{% endblock %}
